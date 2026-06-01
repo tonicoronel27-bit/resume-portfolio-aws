@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Resume Portfolio Builder
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 128
+    Environment:
+      Variables:
+        BUCKET_NAME: resume-portfolio-jade-2026
+
+Resources:
+  ResumePortfolioFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hello_world/
+      Handler: app.lambda_handler
+      Runtime: python3.12
+      Policies:
+        - S3FullAccessPolicy:
+            BucketName: resume-portfolio-jade-2026
+      Events:
+        Root:
+          Type: Api
+          Properties:
+            Path: /
+            Method: get
+        Upload:
+          Type: Api
+          Properties:
+            Path: /upload
+            Method: post
+        GetResume:
+          Type: Api
+          Properties:
+            Path: /resume
+            Method: get
+
+Outputs:
+  ResumePortfolioApi:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
+  ResumePortfolioFunction:
+    Description: Lambda Function ARN
+    Value: !GetAtt ResumePortfolioFunction.Arn

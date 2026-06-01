@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Portfolio Builder</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+        }
+        h1 {
+            text-align: center;
+            color: #4a4a8a;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+        p.subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .upload-area:hover { background: #f0f0ff; }
+        .upload-area input { display: none; }
+        .upload-area label {
+            cursor: pointer;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .upload-area p { color: #aaa; margin-top: 8px; font-size: 14px; }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        #status {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+        }
+        .success { background: #e6ffed; color: #27ae60; }
+        .error { background: #ffe6e6; color: #e74c3c; }
+        #file-list { margin-top: 24px; }
+        #file-list h3 { color: #4a4a8a; margin-bottom: 12px; }
+        .file-item {
+            padding: 10px 14px;
+            background: #f8f8ff;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Resume Builder</h1>
+        <p class="subtitle">Upload and manage your resume files</p>
+
+        <div class="upload-area">
+            <input type="file" id="fileInput" accept=".pdf,.doc,.docx">
+            <label for="fileInput">📁 Choose a file</label>
+            <p>PDF, DOC, DOCX supported</p>
+        </div>
+
+        <button onclick="uploadFile()">Upload Resume</button>
+        <div id="status"></div>
+
+        <div id="file-list">
+            <h3>Your Uploaded Resumes</h3>
+            <div id="files"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://sl2c1k8m63.execute-api.us-east-1.amazonaws.com/Prod';
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const status = document.getElementById('status');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showStatus('Please select a file first!', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const fileContent = e.target.result;
+                try {
+                    const response = await fetch(`${API_URL}/upload`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            file_name: file.name,
+                            file_content: fileContent
+                        })
+                    });
+                    const data = await response.json();
+                    showStatus(data.message || 'Uploaded!', 'success');
+                    loadFiles();
+                } catch (err) {
+                    showStatus('Upload failed: ' + err.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        async function loadFiles() {
+            try {
+                const response = await fetch(`${API_URL}/resume`);
+                const data = await response.json();
+                const filesDiv = document.getElementById('files');
+                if (data.files && data.files.length > 0) {
+                    filesDiv.innerHTML = data.files.map(f =>
+                        `<div class="file-item">📄 ${f.replace('resumes/', '')}</div>`
+                    ).join('');
+                } else {
+                    filesDiv.innerHTML = '<p style="color:#aaa">No files uploaded yet.</p>';
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = type;
+            status.style.display = 'block';
+        }
+
+        loadFiles();
+    </script>
+</body>
+</html>
